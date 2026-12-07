@@ -131,9 +131,10 @@ async function runPurchase(p: Purchase, user: string) {
       orderId: p.id, amount: p.amount, shop: DEMO_SHOP.name, domain: DEMO_SHOP.domain, description: p.item,
     });
     p.orderId = created.id;
-    let order = await checkout.waitWhileProcessing(created.id);
-    // Waiting for the person (add money, identity check, reconnect): show them the link, then keep reading.
-    for (let i = 0; order.status === "requires_action" && i < 450; i++) {
+    let order: Order = created;
+    // Perflo making the card (processing) can take a few minutes. Waiting for the person
+    // (add money, identity check, reconnect): show them the link. Keep reading either way.
+    for (let i = 0; (order.status === "processing" || order.status === "requires_action") && i < 450; i++) {
       apply(p, order);
       await new Promise((r) => setTimeout(r, 4000));
       order = await checkout.getOrder(order.id);
@@ -177,6 +178,9 @@ function apply(p: Purchase, o: Order) {
   if (o.status === "completed") p.note = `Bought. The shop took $${o.charges.amount_spent?.amount ?? p.amount}.`;
   if (o.status === "canceled") p.note = `Canceled. $${o.charges.amount_returned?.amount ?? p.amount} went back to your balance.`;
   if (o.status === "expired") p.note = "This purchase expired before the shop charged it.";
+  if (o.status === "processing") p.note = "Perflo is making the card. This can take a few minutes.";
+  if (o.status === "ready") p.note = "";
+  if (o.status === "failed") p.note = "Perflo could not make a card for this purchase. Nothing was charged.";
   if (FINAL.includes(o.status)) p.action = null;
 }
 

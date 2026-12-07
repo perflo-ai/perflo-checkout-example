@@ -82,7 +82,7 @@ async function part2(customer: string) {
     () => api.post("/checkout/orders", { user: user.id, amount: { amount: "10.00", currency: "USD" }, merchant: { name: purchase.shop, domain: purchase.domain }, external_order_id: purchaseId }),
     400, "invalid_request");
 
-  let order = await checkout.waitWhileProcessing(created.id);
+  let order = await checkout.waitWhileProcessing(created.id, 10 * 60_000); // making a card can take minutes
   check("order leaves processing", order.status !== "processing", `${order.status} next_action=${order.next_action?.type ?? "-"}`);
   if (order.status === "requires_action") {
     check("requires_action carries a next_action url", !!order.next_action?.url, order.next_action?.type);

@@ -13,10 +13,12 @@ export const DEMO_SHOP = { name: "Northwind Supply", domain: "northwind-supply.e
 const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
 
 /**
- * The reveal answer's field names are not documented, so accept both spellings seen
- * in Perflo's services. Errors name the missing field only, never a value.
+ * The reveal answers { success, data: { card_number, cvv, exp_month, exp_year, ... } }.
+ * Field names are not documented, so accept both spellings seen in Perflo's services, with
+ * or without the data wrapper. Errors name the missing field only, never a value.
  */
-export function readCard(raw: Record<string, unknown>): Card {
+export function readCard(answer: Record<string, unknown>): Card {
+  const raw = answer.data && typeof answer.data === "object" ? (answer.data as Record<string, unknown>) : answer;
   const card = {
     number: text(raw.number ?? raw.card_number).replace(/\s+/g, ""),
     expMonth: text(raw.exp_month).padStart(2, "0"),
