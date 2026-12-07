@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perflo Checkout example</title>
+<link rel="icon" href="/brand/favicon.png">
+<link rel="stylesheet" href="/brand/perflo.css">
+<style>
+  .grid { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
+  .big { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+  iframe { width: 100%; height: 600px; border: 1px solid var(--line); border-radius: 10px; margin-top: 12px; }
+  li .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="/brand/perflo-logo.svg" alt="Perflo">
+  <span class="tag">Checkout example · Sandbox</span>
+</header>
+<main>
+  <h1>Buy it for me</h1>
+  <p class="lede">Tell the agent what to buy. It pays at the shop's own checkout with a card made just for that purchase, from money you added. It can never spend more than the limits you set.</p>
+
+  <section id="signin-box">
+    <h2>Sign in</h2>
+    <form id="signin" style="display:flex;gap:10px"><input id="customer" placeholder="Your handle, e.g. sam_rivera" required pattern="[a-zA-Z0-9_\-]{3,64}"><button>Continue</button></form>
+    <p class="muted">Demo sign-in. A real app uses its own accounts.</p>
+  </section>
+
+  <section id="connect-box" hidden>
+    <h2>Connect your Perflo account</h2>
+    <p class="muted">Your money and your limits stay in your Perflo account. Connect it once, then choose how much the agent may spend per purchase and per month.</p>
+    <p><button id="connect">Connect Perflo</button></p>
+    <div id="frame"></div>
+  </section>
+
+  <div id="app" hidden>
+    <section>
+      <h2>Your balance</h2>
+      <div class="big" id="balance">—</div>
+      <p class="muted" id="limits"></p>
+      <form id="top-up" style="display:flex;gap:10px;align-items:end"><div><label for="top-up-amount">Add money (USD)</label><input id="top-up-amount" value="25.00" required pattern="\d{1,4}\.\d{2}"></div><button>Add money</button> <button type="button" class="quiet" id="change-limits">Change my limits</button></form>
+      <div id="limits-frame"></div>
+    </section>
+
+    <section>
+      <h2>New purchase</h2>
+      <form id="buy" class="grid">
+        <div><label for="item">What to buy</label><input id="item" placeholder="USB-C cable, 2 m" required></div>
+        <div><label for="amount">Price (USD)</label><input id="amount" placeholder="12.99" required pattern="\d{1,4}\.\d{2}"></div>
+        <button>Send the agent</button>
+      </form>
+      <p class="muted">Demo: the agent shops at <span id="shop">Northwind Supply</span>, a test shop that runs inside the agent's browser and charges nothing. A person's first purchase must be at least $10.00 in the sandbox ($5.00 in production).</p>
+    </section>
+
+    <section>
+      <h2>Purchases</h2>
+      <ul id="purchases"><li class="muted">Nothing yet.</li></ul>
+    </section>
+  </div>
+</main>
+<footer class="foot">Built on Perflo Checkout · <a href="https://docs.perflo.ai/products/checkout/overview">docs.perflo.ai/products/checkout/overview</a></footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const STORE = "perflo-checkout-example-customer";
+let customer = localStorage.getItem(STORE);
+const api = async (path, init = {}) => {
+  const res = await fetch(path, { ...init, headers: { "content-type": "application/json", "x-customer": customer } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.message || "Something went wrong.");
+  return body;
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const frame = (url, title) => `<iframe src="${esc(url)}" title="${esc(title)}" allow="publickey-credentials-create; publickey-credentials-get"></iframe>`;
+const words = { creating: "starting", processing: "getting a card", requires_action: "needs you", ready: "card ready", paying: "paying at the shop", completed: "bought", canceled: "canceled", expired: "expired", declined: "declined", failed: "failed", over_limit: "over your limit" };
+const pill = { completed: "ok", requires_action: "warn", over_limit: "warn", declined: "bad", failed: "bad", expired: "bad" };
+
+async function load() {
+  const me = await api("/api/me");
+  $("connect-box").hidden = me.connected; $("app").hidden = !me.connected;
+  if (!me.connected) return;
+  $("frame").innerHTML = "";
+  $("balance").textContent = `$${me.balance.amount}`;
+  $("shop").textContent = me.shop;
+  const lim = (me.limits.data || []).map((l) => `$${l.limit.amount} per ${l.period}`).join(" · ");
+  $("limits").textContent = lim ? `Your limits: ${lim}` : "No limits set.";
+  $("purchases").innerHTML = me.purchases.length ? me.purchases.map((p) => `<li>
+    <div class="row"><span><b>${esc(p.item)}</b> · $${esc(p.amount)} at ${esc(p.shop)}</span>
+    <span class="status ${pill[p.status] || ""}">${esc(words[p.status] || p.status)}</span></div>
+    ${p.action ? `<div class="muted">${esc(p.action.message)} ${p.action.url ? (p.action.type === "add_money"
+        ? `<a class="button" href="${esc(p.action.url)}" target="_blank" rel="noopener">Add money</a>`
+        : `<button class="quiet" data-frame="${esc(p.action.url)}">Continue</button>`) : ""}</div>` : ""}
+    ${p.note ? `<div class="muted">${esc(p.note)}</div>` : ""}
+    ${["ready", "requires_action"].includes(p.status) ? `<button class="quiet" data-cancel="${esc(p.id)}">Cancel</button>` : ""}</li>`).join("") : '<li class="muted">Nothing yet.</li>';
+}
+
+function start() { $("signin-box").hidden = true; load().catch((e) => alert(e.message)); setInterval(() => load().catch(() => {}), 3000); }
+
+$("signin").onsubmit = (e) => { e.preventDefault(); customer = $("customer").value.trim(); localStorage.setItem(STORE, customer); start(); };
+$("connect").onclick = async () => { try { const { url } = await api("/api/connect", { method: "POST", body: "{}" }); $("frame").innerHTML = frame(url, "Connect your Perflo account"); } catch (e) { alert(e.message); } };
+$("top-up").onsubmit = async (e) => {
+  e.preventDefault();
+  const tab = window.open("", "_blank"); // open now, while the click still counts, or the browser blocks it
+  try {
+    const { url } = await api("/api/top-up", { method: "POST", body: JSON.stringify({ amount: $("top-up-amount").value }) });
+    if (tab) { tab.opener = null; tab.location.href = url; } else location.href = url;
+  } catch (err) { tab?.close(); alert(err.message); }
+};
+$("change-limits").onclick = async () => { try { const { approval_url } = await api("/api/limits", { method: "POST", body: "{}" }); $("limits-frame").innerHTML = frame(approval_url, "Your limits"); } catch (e) { alert(e.message); } };
+$("buy").onsubmit = async (e) => { e.preventDefault(); try { await api("/api/purchases", { method: "POST", body: JSON.stringify({ item: $("item").value, amount: $("amount").value }) }); $("buy").reset(); load(); } catch (err) { alert(err.message); } };
+$("purchases").onclick = async (e) => {
+  const t = e.target;
+  if (t.dataset.cancel) { try { await api(`/api/purchases/${encodeURIComponent(t.dataset.cancel)}/cancel`, { method: "POST", body: "{}" }); load(); } catch (err) { alert(err.message); } }
+  if (t.dataset.frame) { $("limits-frame").innerHTML = frame(t.dataset.frame, "Perflo"); $("limits-frame").scrollIntoView(); }
+};
+if (customer) start();
+</script>
+</body>
+</html>

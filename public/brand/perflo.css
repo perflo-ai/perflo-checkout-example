@@ -1,0 +1,32 @@
+/* Perflo look for the examples: the same colours, type and logo as docs.perflo.ai. */
+@font-face { font-family: "Geist"; src: url("./geist-100-900-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("./geist-mono-100-900-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --ink: #0a0a0a; --muted: #6b6b6b; --line: #e7e5e4; --bg: #f5f5f4; --card: #ffffff;
+  --accent: #0a0a0a; --accent-ink: #ffffff; --soft: #f0efed; --warn: #92400e; --warn-bg: #fef3e2; --ok: #166534; --ok-bg: #ecfdf3; --bad: #991b1b; --bad-bg: #fef2f2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.55 "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+header.top { display: flex; align-items: center; justify-content: space-between; max-width: 760px; margin: 0 auto; padding: 20px 20px 0; }
+header.top img { height: 24px; display: block; }
+header.top .tag { font: 12px/1 "Geist Mono", ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 5px 10px; background: var(--card); }
+main { max-width: 760px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 6px; }
+h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+p.lede { color: var(--muted); margin: 0 0 28px; max-width: 60ch; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 14px; }
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--card); color: var(--ink); }
+input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+button, a.button { display: inline-block; background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; }
+button:hover, a.button:hover { opacity: .88; }
+button.quiet { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+ul { list-style: none; padding: 0; margin: 0; } li { padding: 12px 0; border-top: 1px solid var(--line); } li:first-child { border-top: 0; }
+.status { font: 12px/1 "Geist Mono", ui-monospace, monospace; padding: 4px 8px; border-radius: 99px; background: var(--soft); color: var(--ink); margin-left: 6px; white-space: nowrap; }
+.status.warn { background: var(--warn-bg); color: var(--warn); }
+.status.ok { background: var(--ok-bg); color: var(--ok); }
+.status.bad { background: var(--bad-bg); color: var(--bad); }
+.muted { color: var(--muted); font-size: 13px; }
+code { font: 13px "Geist Mono", ui-monospace, monospace; }
+footer.foot { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 13px; }
+footer.foot a { color: var(--ink); }

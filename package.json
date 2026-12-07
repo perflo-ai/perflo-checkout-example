@@ -1,0 +1,25 @@
+{
+  "name": "perflo-checkout-example",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "server": "tsx src/server.ts",
+    "e2e": "tsx scripts/e2e-sandbox.ts",
+    "typecheck": "tsc --noEmit",
+    "cert": "mkdir -p .certs && openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout .certs/localhost-key.pem -out .certs/localhost.pem",
+    "test:agent": "tsx scripts/agent-demo-shop.ts"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "playwright": "^1.65.2",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
